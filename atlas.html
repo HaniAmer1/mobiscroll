@@ -6,204 +6,144 @@
 <title>Atlas Dashboard</title>
 <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --bg: #f0f2f5;
-  --surface: #ffffff;
-  --border: #e2e8f0;
-  --primary: #6366f1;
-  --primary-light: #eef2ff;
-  --text: #1e293b;
-  --muted: #64748b;
-  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.05);
-  --radius: 12px;
-  --accent1: #6366f1;
-  --accent2: #22c55e;
-  --accent3: #f59e0b;
-  --accent4: #ec4899;
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f5;--surface:#fff;--border:#e2e8f0;
+  --primary:#6366f1;--primary-light:#eef2ff;
+  --text:#1e293b;--muted:#64748b;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05);
+  --radius:12px;
 }
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
 
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+/* Upload */
+#upload-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem}
+.brand{font-size:2rem;font-weight:800;letter-spacing:-1px;color:var(--primary);margin-bottom:.25rem}
+.brand span{color:var(--text)}
+.tagline{color:var(--muted);margin-bottom:2.5rem;font-size:.95rem}
+#drop-zone{width:100%;max-width:520px;border:2.5px dashed var(--border);border-radius:var(--radius);padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
+#drop-zone:hover,#drop-zone.drag-over{border-color:var(--primary);background:var(--primary-light)}
+#drop-zone .dz-icon{font-size:3rem;margin-bottom:1rem}
+#drop-zone h3{font-size:1.1rem;margin-bottom:.5rem}
+#drop-zone p{color:var(--muted);font-size:.85rem;margin-bottom:1.25rem}
+.upload-actions{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}
+.formats{margin-top:1rem;color:var(--muted);font-size:.78rem}
+#file-input{display:none}
 
-/* ── Upload screen ── */
-#upload-screen {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-height: 100vh; padding: 2rem;
-}
-.brand { font-size: 2rem; font-weight: 800; letter-spacing: -1px; color: var(--primary); margin-bottom: .25rem; }
-.brand span { color: var(--text); }
-.tagline { color: var(--muted); margin-bottom: 2.5rem; font-size: .95rem; }
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1.1rem;border-radius:8px;border:none;font-size:.875rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#4f46e5}
+.btn-secondary{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}
+.btn-secondary:hover{background:var(--bg)}
+.btn-ghost{background:transparent;color:var(--muted);border:none}
+.btn-ghost:hover{color:var(--text)}
 
-#drop-zone {
-  width: 100%; max-width: 520px; border: 2.5px dashed var(--border);
-  border-radius: var(--radius); padding: 3rem 2rem; text-align: center;
-  cursor: pointer; transition: all .2s; background: var(--surface);
-}
-#drop-zone:hover, #drop-zone.drag-over {
-  border-color: var(--primary); background: var(--primary-light);
-}
-#drop-zone .dz-icon { font-size: 3rem; margin-bottom: 1rem; }
-#drop-zone h3 { font-size: 1.1rem; margin-bottom: .5rem; }
-#drop-zone p { color: var(--muted); font-size: .85rem; margin-bottom: 1.25rem; }
+/* Sheet picker modal */
+#sheet-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+#sheet-modal.open{display:flex}
+.modal-box{background:var(--surface);border-radius:var(--radius);padding:1.75rem;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-box h3{font-size:1.05rem;font-weight:700;margin-bottom:.4rem}
+.modal-box p{color:var(--muted);font-size:.83rem;margin-bottom:1.1rem}
+.sheet-list{display:flex;flex-direction:column;gap:.4rem;max-height:300px;overflow-y:auto}
+.sheet-item{display:flex;align-items:center;justify-content:space-between;padding:.6rem .85rem;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s;gap:.75rem}
+.sheet-item:hover{border-color:var(--primary);background:var(--primary-light)}
+.sheet-item.selected{border-color:var(--primary);background:var(--primary-light)}
+.sheet-item .s-name{font-weight:600;font-size:.875rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-item .s-meta{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.sheet-item .s-badge{font-size:.7rem;font-weight:700;padding:.15rem .45rem;border-radius:5px;background:#dcfce7;color:#15803d}
+.modal-footer{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1.1rem}
 
-.btn {
-  display: inline-flex; align-items: center; gap: .4rem;
-  padding: .5rem 1.1rem; border-radius: 8px; border: none;
-  font-size: .875rem; font-weight: 600; cursor: pointer; transition: all .15s;
-}
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: #4f46e5; }
-.btn-secondary { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
-.btn-secondary:hover { background: var(--bg); }
-.btn-ghost { background: transparent; color: var(--muted); border: none; }
-.btn-ghost:hover { color: var(--text); }
-
-.upload-actions { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
-#file-input { display: none; }
-
-.formats { margin-top: 1rem; color: var(--muted); font-size: .78rem; }
-
-/* ── Dashboard ── */
-#dashboard { display: none; flex-direction: column; min-height: 100vh; }
-
-header {
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  padding: .875rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
-  position: sticky; top: 0; z-index: 100;
-  box-shadow: 0 1px 3px rgba(0,0,0,.06);
-}
-.header-left { display: flex; align-items: center; gap: .75rem; }
-.header-brand { font-size: 1.2rem; font-weight: 800; color: var(--primary); letter-spacing: -.5px; }
-.header-file {
-  background: var(--primary-light); color: var(--primary);
-  padding: .2rem .6rem; border-radius: 6px; font-size: .78rem; font-weight: 600;
-}
-.row-count { color: var(--muted); font-size: .82rem; }
-
-main { flex: 1; padding: 1.5rem; max-width: 1600px; margin: 0 auto; width: 100%; }
+/* Dashboard */
+#dashboard{display:none;flex-direction:column;min-height:100vh}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:.875rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.header-left{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.header-brand{font-size:1.2rem;font-weight:800;color:var(--primary);letter-spacing:-.5px}
+.header-file{background:var(--primary-light);color:var(--primary);padding:.2rem .6rem;border-radius:6px;font-size:.78rem;font-weight:600}
+.header-sheet{background:#f1f5f9;color:var(--muted);padding:.2rem .6rem;border-radius:6px;font-size:.75rem;font-weight:600}
+.row-count{color:var(--muted);font-size:.82rem}
+main{flex:1;padding:1.5rem;max-width:1600px;margin:0 auto;width:100%}
 
 /* Filters */
-#filters-bar {
-  background: var(--surface); border-radius: var(--radius); padding: 1rem 1.25rem;
-  margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end;
-  box-shadow: var(--shadow);
-}
-#filters-bar label { display: flex; flex-direction: column; gap: .3rem; font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-#filters-bar select, #filters-bar input[type="date"] {
-  padding: .4rem .65rem; border: 1.5px solid var(--border); border-radius: 7px;
-  font-size: .875rem; color: var(--text); background: var(--bg); outline: none;
-  min-width: 130px; transition: border-color .15s;
-}
-#filters-bar select:focus, #filters-bar input[type="date"]:focus { border-color: var(--primary); }
-.filter-search { position: relative; }
-.filter-search input {
-  padding: .4rem .65rem .4rem 1.9rem; border: 1.5px solid var(--border); border-radius: 7px;
-  font-size: .875rem; color: var(--text); background: var(--bg); outline: none;
-  min-width: 170px; transition: border-color .15s;
-}
-.filter-search::before { content: '🔍'; position: absolute; left: .5rem; top: 50%; transform: translateY(-50%); font-size: .75rem; pointer-events: none; }
-.filter-search input:focus { border-color: var(--primary); }
-#clear-filters { margin-left: auto; }
+#filters-bar{background:var(--surface);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;box-shadow:var(--shadow)}
+.filter-group{display:flex;flex-direction:column;gap:.3rem}
+.filter-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#filters-bar select,#filters-bar input[type="date"],#filters-bar input[type="text"]{padding:.4rem .65rem;border:1.5px solid var(--border);border-radius:7px;font-size:.875rem;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s}
+#filters-bar select{min-width:130px}
+#filters-bar input[type="text"]{min-width:150px}
+#filters-bar select:focus,#filters-bar input:focus{border-color:var(--primary)}
+#clear-filters{margin-left:auto}
 
-/* KPI cards */
-#kpi-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-.kpi-card {
-  background: var(--surface); border-radius: var(--radius); padding: 1.25rem 1.5rem;
-  box-shadow: var(--shadow); position: relative; overflow: hidden;
-}
-.kpi-card::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-}
-.kpi-card:nth-child(1)::before { background: var(--accent1); }
-.kpi-card:nth-child(2)::before { background: var(--accent2); }
-.kpi-card:nth-child(3)::before { background: var(--accent3); }
-.kpi-card:nth-child(4)::before { background: var(--accent4); }
-.kpi-label { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .75rem; }
-.kpi-sum { font-size: 1.8rem; font-weight: 800; letter-spacing: -1px; line-height: 1; margin-bottom: .25rem; }
-.kpi-avg { font-size: .8rem; color: var(--muted); }
+/* KPI */
+#kpi-section{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.25rem}
+.kpi-card{background:var(--surface);border-radius:var(--radius);padding:1.25rem 1.5rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card:nth-child(1)::before{background:#6366f1}
+.kpi-card:nth-child(2)::before{background:#22c55e}
+.kpi-card:nth-child(3)::before{background:#f59e0b}
+.kpi-card:nth-child(4)::before{background:#ec4899}
+.kpi-card:nth-child(5)::before{background:#14b8a6}
+.kpi-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem}
+.kpi-sum{font-size:1.7rem;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:.2rem}
+.kpi-avg{font-size:.78rem;color:var(--muted)}
 
-/* Charts grid */
-#charts-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; }
-.chart-card {
-  background: var(--surface); border-radius: var(--radius); padding: 1.25rem 1.5rem;
-  box-shadow: var(--shadow);
-}
-.chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: .5rem; }
-.chart-title { font-size: .875rem; font-weight: 700; color: var(--text); }
-.chart-controls { display: flex; gap: .4rem; flex-wrap: wrap; }
-.chart-controls select, .chart-controls button {
-  padding: .25rem .55rem; border: 1.5px solid var(--border); border-radius: 6px;
-  font-size: .75rem; font-weight: 600; cursor: pointer; background: var(--bg);
-  color: var(--text); outline: none; transition: all .15s;
-}
-.chart-controls button:hover, .chart-controls select:hover { border-color: var(--primary); }
-.chart-controls button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.chart-wrap { position: relative; height: 260px; }
+/* Charts */
+#charts-section{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:1.25rem;margin-bottom:1.25rem}
+.chart-card{background:var(--surface);border-radius:var(--radius);padding:1.25rem 1.5rem;box-shadow:var(--shadow)}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+.chart-title{font-size:.875rem;font-weight:700;color:var(--text)}
+.chart-controls{display:flex;gap:.4rem;flex-wrap:wrap}
+.chart-controls select,.chart-controls button{padding:.25rem .55rem;border:1.5px solid var(--border);border-radius:6px;font-size:.75rem;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text);outline:none;transition:all .15s}
+.chart-controls button:hover,.chart-controls select:hover{border-color:var(--primary)}
+.chart-controls button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.chart-wrap{position:relative;height:260px}
 
 /* Table */
-#table-section { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 1.5rem; }
-.table-header { padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
-.table-title { font-size: .875rem; font-weight: 700; }
-.table-search { position: relative; }
-.table-search input {
-  padding: .4rem .65rem .4rem 1.9rem; border: 1.5px solid var(--border); border-radius: 7px;
-  font-size: .825rem; outline: none; min-width: 200px; transition: border-color .15s;
-}
-.table-search::before { content: '🔍'; position: absolute; left: .5rem; top: 50%; transform: translateY(-50%); font-size: .75rem; pointer-events: none; }
-.table-search input:focus { border-color: var(--primary); }
-
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
-thead { background: var(--bg); }
-th {
-  padding: .65rem 1rem; text-align: left; font-weight: 700; font-size: .72rem;
-  color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
-  cursor: pointer; user-select: none; white-space: nowrap;
-  border-bottom: 1px solid var(--border); transition: color .15s;
-}
-th:hover { color: var(--primary); }
-th .sort-icon { margin-left: .3rem; opacity: .4; }
-th.sort-asc .sort-icon::after { content: '↑'; }
-th.sort-desc .sort-icon::after { content: '↓'; }
-th:not(.sort-asc):not(.sort-desc) .sort-icon::after { content: '↕'; }
-td { padding: .6rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-tr:last-child td { border-bottom: none; }
-tr:hover td { background: var(--primary-light); }
-td.num { text-align: right; font-variant-numeric: tabular-nums; }
-
-.table-footer { padding: .75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); flex-wrap: wrap; gap: .5rem; }
-.page-info { font-size: .8rem; color: var(--muted); }
-.pagination { display: flex; gap: .3rem; }
-.page-btn {
-  width: 30px; height: 30px; border: 1.5px solid var(--border); border-radius: 6px;
-  background: var(--surface); cursor: pointer; font-size: .8rem; font-weight: 600;
-  display: flex; align-items: center; justify-content: center; transition: all .15s;
-}
-.page-btn:hover { border-color: var(--primary); color: var(--primary); }
-.page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.page-btn:disabled { opacity: .35; cursor: not-allowed; }
+#table-section{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:1.5rem}
+.table-header{padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);gap:1rem;flex-wrap:wrap}
+.table-title{font-size:.875rem;font-weight:700}
+.table-search{position:relative}
+.table-search input{padding:.4rem .65rem .4rem 1.9rem;border:1.5px solid var(--border);border-radius:7px;font-size:.825rem;outline:none;min-width:200px;transition:border-color .15s}
+.table-search::before{content:'🔍';position:absolute;left:.5rem;top:50%;transform:translateY(-50%);font-size:.75rem;pointer-events:none}
+.table-search input:focus{border-color:var(--primary)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead{background:var(--bg)}
+th{padding:.65rem 1rem;text-align:left;font-weight:700;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;user-select:none;white-space:nowrap;border-bottom:1px solid var(--border);transition:color .15s}
+th:hover{color:var(--primary)}
+th .sort-icon{margin-left:.3rem;opacity:.4}
+th.sort-asc .sort-icon::after{content:'↑'}
+th.sort-desc .sort-icon::after{content:'↓'}
+th:not(.sort-asc):not(.sort-desc) .sort-icon::after{content:'↕'}
+td{padding:.6rem 1rem;border-bottom:1px solid var(--border);color:var(--text);white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--primary-light)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.table-footer{padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);flex-wrap:wrap;gap:.5rem}
+.page-info{font-size:.8rem;color:var(--muted)}
+.pagination{display:flex;gap:.3rem}
+.page-btn{width:30px;height:30px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.page-btn:hover{border-color:var(--primary);color:var(--primary)}
+.page-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.page-btn:disabled{opacity:.35;cursor:not-allowed}
 
 /* Loading */
-#loading { display: none; position: fixed; inset: 0; background: rgba(255,255,255,.85); z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 1rem; }
-.spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+#loading{display:none;position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:1rem}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:3rem;color:var(--muted);font-size:.9rem}
 
-/* Empty state */
-.empty-state { text-align: center; padding: 3rem; color: var(--muted); font-size: .9rem; }
-
-@media (max-width: 640px) {
-  #charts-section { grid-template-columns: 1fr; }
-  main { padding: 1rem; }
-  .chart-wrap { height: 200px; }
+@media(max-width:640px){
+  #charts-section{grid-template-columns:1fr}
+  main{padding:1rem}
+  .chart-wrap{height:200px}
 }
 </style>
 </head>
 <body>
 
-<!-- Upload Screen -->
+<!-- Upload screen -->
 <div id="upload-screen">
   <div class="brand">Atlas <span>Dashboard</span></div>
   <p class="tagline">Drop any CSV or Excel file — instant insights, zero uploads</p>
@@ -220,7 +160,20 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
   <input type="file" id="file-input" accept=".csv,.tsv,.xlsx,.xls">
 </div>
 
-<!-- Loading overlay -->
+<!-- Sheet picker modal -->
+<div id="sheet-modal">
+  <div class="modal-box">
+    <h3>Select Sheet to Analyze</h3>
+    <p>Multiple sheets detected. The best-structured sheet is pre-selected.</p>
+    <div class="sheet-list" id="sheet-list"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeSheetModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmSheet()">Load Sheet →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading -->
 <div id="loading"><div class="spinner"></div><span style="color:var(--muted);font-size:.9rem">Processing…</span></div>
 
 <!-- Dashboard -->
@@ -229,11 +182,14 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
     <div class="header-left">
       <span class="header-brand">Atlas</span>
       <span class="header-file" id="header-filename"></span>
+      <span class="header-sheet" id="header-sheet" style="display:none"></span>
       <span class="row-count" id="header-rowcount"></span>
     </div>
-    <button class="btn btn-secondary" onclick="resetDashboard()">↩ Reset / Upload New</button>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn btn-secondary" id="btn-switch-sheet" style="display:none" onclick="reopenSheetModal()">⊞ Switch Sheet</button>
+      <button class="btn btn-secondary" onclick="resetDashboard()">↩ Reset / Upload New</button>
+    </div>
   </header>
-
   <main>
     <div id="filters-bar"></div>
     <div id="kpi-section"></div>
@@ -257,241 +213,324 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 let rawData = [], schema = {}, headers = [];
 let filteredData = [];
 let charts = {};
-let chartAgg = {}; // per-chart aggregation state
-let tableState = { page: 1, pageSize: 20, sortCol: null, sortDir: 'asc', search: '' };
-const CHART_COLORS = ['#6366f1','#22c55e','#f59e0b','#ec4899','#14b8a6','#f97316','#8b5cf6','#06b6d4','#84cc16','#e11d48'];
+let chartAgg = {};
+let tableState = { page:1, pageSize:20, sortCol:null, sortDir:'asc', search:'' };
+let currentFilename = '';
+let currentSheetName = '';
+let cachedWorkbook = null;
+let selectedSheetIdx = 0;
+
+const CHART_COLORS = ['#6366f1','#22c55e','#f59e0b','#ec4899','#14b8a6','#f97316','#8b5cf6','#06b6d4','#84cc16','#e11d48','#3b82f6','#a855f7'];
+
+// Month order for "Jan-26" style labels
+const MONTH_ABBR = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function monthSortKey(v) {
+  const s = String(v).trim().toLowerCase();
+  const mIdx = MONTH_ABBR.findIndex(m => s.startsWith(m));
+  const yearMatch = s.match(/(\d{2,4})/);
+  if (mIdx === -1 || !yearMatch) return s;
+  let year = parseInt(yearMatch[1]);
+  if (year < 100) year += 2000;
+  return String(year * 100 + mIdx + 1).padStart(8, '0');
+}
+function isMonthLabel(v) {
+  const s = String(v).trim().toLowerCase();
+  return MONTH_ABBR.some(m => s.startsWith(m)) && /\d{2,4}/.test(s);
+}
+function columnIsMonthly(col, data, sample = 100) {
+  const vals = data.slice(0, sample).map(r => r[col]).filter(v => v !== null && v !== undefined && String(v).trim() !== '');
+  if (!vals.length) return false;
+  return vals.filter(v => isMonthLabel(v)).length / vals.length >= 0.8;
+}
+
+// ── Sheet scoring ──────────────────────────────────────────────────────────
+function scoreSheet(data) {
+  if (!data || data.length < 2) return 0;
+  const hdrs = Object.keys(data[0]).filter(h => h && String(h).trim() !== '' && !String(h).match(/^__/));
+  if (hdrs.length < 2) return 0;
+  let totalFill = 0;
+  data.forEach(row => {
+    const filled = hdrs.filter(h => row[h] !== null && row[h] !== undefined && String(row[h]).trim() !== '').length;
+    totalFill += filled / hdrs.length;
+  });
+  const fillRatio = totalFill / data.length;
+  return Math.round(data.length * hdrs.length * fillRatio);
+}
 
 // ── File handling ──────────────────────────────────────────────────────────
-document.getElementById('file-input').addEventListener('change', e => {
-  if (e.target.files[0]) handleFile(e.target.files[0]);
-});
-
+document.getElementById('file-input').addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
 const dz = document.getElementById('drop-zone');
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-dz.addEventListener('drop', e => {
-  e.preventDefault(); dz.classList.remove('drag-over');
-  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-});
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
 
 function showLoading() { document.getElementById('loading').style.display = 'flex'; }
 function hideLoading() { document.getElementById('loading').style.display = 'none'; }
 
 function handleFile(file) {
   showLoading();
+  currentFilename = file.name;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (['xlsx','xls'].includes(ext)) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type:'array', cellDates:true });
+        cachedWorkbook = wb;
+        if (wb.SheetNames.length === 1) {
+          loadSheetByName(wb, wb.SheetNames[0], file.name);
+        } else {
+          hideLoading();
+          showSheetPicker(wb, file.name);
+        }
+      } catch(err) { hideLoading(); alert('Error reading Excel: ' + err.message); }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const text = e.target.result;
+        const delim = (text.indexOf('\t') !== -1 && text.split('\t').length > text.split(',').length) ? '\t' : ',';
+        processData(parseCSV(text, delim), file.name, '');
+      } catch(err) { hideLoading(); alert('Error reading file: ' + err.message); }
+    };
+    reader.readAsText(file);
+  }
+}
+
+function loadSheetByName(wb, sheetName, filename) {
+  showLoading();
   setTimeout(() => {
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (['xlsx','xls'].includes(ext)) readExcel(file);
-    else readText(file);
+    const ws = wb.Sheets[sheetName];
+    const data = XLSX.utils.sheet_to_json(ws, { defval:'' });
+    currentSheetName = sheetName;
+    processData(data, filename, sheetName);
   }, 30);
 }
 
-function readExcel(file) {
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
-      processData(data, file.name);
-    } catch(err) { hideLoading(); alert('Error reading Excel file: ' + err.message); }
-  };
-  reader.readAsArrayBuffer(file);
+// ── Sheet picker ───────────────────────────────────────────────────────────
+let sheetScores = [];
+
+function showSheetPicker(wb, filename) {
+  sheetScores = wb.SheetNames.map((name, idx) => {
+    const ws = wb.Sheets[name];
+    const data = XLSX.utils.sheet_to_json(ws, { defval:'' });
+    return { name, idx, score: scoreSheet(data), rows: data.length, cols: data.length ? Object.keys(data[0]).filter(h => h && String(h).trim()).length : 0 };
+  });
+  sheetScores.sort((a,b) => b.score - a.score);
+
+  const list = document.getElementById('sheet-list');
+  list.innerHTML = '';
+  let best = true;
+  sheetScores.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'sheet-item' + (i === 0 ? ' selected' : '');
+    div.dataset.idx = s.idx;
+    div.dataset.name = s.name;
+    div.innerHTML = `
+      <span class="s-name">${esc(s.name)}</span>
+      <span class="s-meta">${s.rows.toLocaleString()} rows · ${s.cols} cols</span>
+      ${best ? '<span class="s-badge">Best match</span>' : ''}
+    `;
+    div.addEventListener('click', () => {
+      list.querySelectorAll('.sheet-item').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      selectedSheetIdx = s.idx;
+    });
+    list.appendChild(div);
+    best = false;
+  });
+  selectedSheetIdx = sheetScores[0].idx;
+  document.getElementById('sheet-modal').classList.add('open');
 }
 
-function readText(file) {
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const text = e.target.result;
-      const delim = text.indexOf('\t') > text.indexOf(',') ? '\t' : ',';
-      const rows = parseCSV(text, delim);
-      processData(rows, file.name);
-    } catch(err) { hideLoading(); alert('Error reading file: ' + err.message); }
-  };
-  reader.readAsText(file);
+function closeSheetModal() { document.getElementById('sheet-modal').classList.remove('open'); }
+function reopenSheetModal() { if (cachedWorkbook) showSheetPicker(cachedWorkbook, currentFilename); }
+
+function confirmSheet() {
+  closeSheetModal();
+  loadSheetByName(cachedWorkbook, cachedWorkbook.SheetNames[selectedSheetIdx], currentFilename);
 }
 
-function parseCSV(text, delim = ',') {
+// ── CSV parsing ────────────────────────────────────────────────────────────
+function parseCSV(text, delim=',') {
   const lines = text.trim().split(/\r?\n/);
   if (lines.length < 2) return [];
-  const hdrs = splitCSVLine(lines[0], delim);
+  const hdrs = splitLine(lines[0], delim);
   return lines.slice(1).filter(l => l.trim()).map(line => {
-    const vals = splitCSVLine(line, delim);
+    const vals = splitLine(line, delim);
     const obj = {};
-    hdrs.forEach((h, i) => { obj[h] = vals[i] !== undefined ? vals[i] : ''; });
+    hdrs.forEach((h,i) => { obj[h] = vals[i] !== undefined ? vals[i] : ''; });
     return obj;
   });
 }
-
-function splitCSVLine(line, delim) {
-  const result = []; let cur = ''; let inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"') { inQ = !inQ; }
-    else if (c === delim && !inQ) { result.push(cur.trim()); cur = ''; }
-    else { cur += c; }
+function splitLine(line, delim) {
+  const res=[]; let cur=''; let inQ=false;
+  for(const c of line) {
+    if(c==='"'){inQ=!inQ}
+    else if(c===delim&&!inQ){res.push(cur.trim());cur=''}
+    else{cur+=c}
   }
-  result.push(cur.trim());
-  return result;
+  res.push(cur.trim()); return res;
 }
 
 // ── Type detection ─────────────────────────────────────────────────────────
-const DATE_FORMATS = [
-  /^\d{4}-\d{2}-\d{2}$/,
-  /^\d{1,2}\/\d{1,2}\/\d{2,4}$/,
-  /^\d{1,2}-\d{1,2}-\d{2,4}$/,
-  /^\d{1,2}\s+\w+\s+\d{4}$/,
-  /^\w+\s+\d{1,2},?\s+\d{4}$/,
-  /^\d{4}\/\d{2}\/\d{2}$/,
-  /^\d{4}-\d{2}-\d{2}T/,
+const DATE_RX = [
+  /^\d{4}-\d{2}-\d{2}$/,/^\d{1,2}\/\d{1,2}\/\d{2,4}$/,
+  /^\d{1,2}-\d{1,2}-\d{2,4}$/,/^\d{4}\/\d{2}\/\d{2}$/,
+  /^\d{4}-\d{2}-\d{2}T/,/^\d{1,2}\s+\w+\s+\d{4}$/,/^\w+\s+\d{1,2},?\s+\d{4}$/
 ];
-
-function looksLikeDate(v) {
-  if (v instanceof Date) return true;
-  const s = String(v).trim();
-  return DATE_FORMATS.some(r => r.test(s));
-}
-
-function parseDate(v) {
-  if (v instanceof Date) return v;
-  const s = String(v).trim();
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
-}
-
-function looksLikeNumeric(v) {
-  if (typeof v === 'number') return true;
-  const s = String(v).trim().replace(/[$,\s]/g, '').replace(/%$/, '');
-  return s !== '' && !isNaN(parseFloat(s)) && isFinite(s);
-}
-
+function looksLikeDate(v) { if(v instanceof Date) return true; return DATE_RX.some(r=>r.test(String(v).trim())); }
+function parseDate(v) { if(v instanceof Date) return v; const d=new Date(String(v).trim()); return isNaN(d.getTime())?null:d; }
+function looksLikeNumeric(v) { if(typeof v==='number') return true; const s=String(v).trim().replace(/[$,\s]/g,'').replace(/%$/,''); return s!==''&&!isNaN(parseFloat(s))&&isFinite(s); }
 function parseNumeric(v) {
-  if (typeof v === 'number') return v;
-  let s = String(v).trim().replace(/[$,\s]/g, '');
-  const isPct = s.endsWith('%');
-  if (isPct) s = s.slice(0, -1);
-  const n = parseFloat(s);
-  return isNaN(n) ? null : (isPct ? n / 100 : n);
+  if(typeof v==='number') return v;
+  let s=String(v).trim().replace(/[$,\s]/g,'');
+  const isPct=s.endsWith('%'); if(isPct) s=s.slice(0,-1);
+  const n=parseFloat(s); return isNaN(n)?null:(isPct?n/100:n);
 }
 
-function detectColumnType(col, data, sampleSize = 200) {
+function detectColumnType(col, data, sampleSize=200) {
+  if (columnIsMonthly(col, data, sampleSize)) return 'month';
   const sample = data.slice(0, sampleSize);
-  let numOk = 0, dateOk = 0, nonEmpty = 0;
-  for (const row of sample) {
-    const v = row[col];
-    if (v === null || v === undefined || String(v).trim() === '') continue;
+  let numOk=0, dateOk=0, nonEmpty=0;
+  for(const row of sample) {
+    const v=row[col]; if(v===null||v===undefined||String(v).trim()==='') continue;
     nonEmpty++;
-    if (looksLikeDate(v)) dateOk++;
-    if (looksLikeNumeric(v)) numOk++;
+    if(looksLikeDate(v)) dateOk++;
+    if(looksLikeNumeric(v)) numOk++;
   }
-  if (nonEmpty === 0) return 'category';
-  const numRatio = numOk / nonEmpty;
-  const dateRatio = dateOk / nonEmpty;
-  if (dateRatio >= 0.8 && !looksLikeNumeric(data[0][col])) return 'date';
-  if (numRatio >= 0.8) return 'numeric';
+  if(!nonEmpty) return 'category';
+  if(dateOk/nonEmpty>=0.8&&!looksLikeNumeric(data[0][col])) return 'date';
+  if(numOk/nonEmpty>=0.8) return 'numeric';
   return 'category';
 }
 
-// ── Data processing ────────────────────────────────────────────────────────
-function processData(data, filename) {
-  if (!data || data.length === 0) { hideLoading(); alert('No data found in file.'); return; }
+// unique value count helper
+function uniqueCount(col, data) {
+  const s = new Set();
+  data.slice(0,500).forEach(r => { const v=r[col]; if(v!==null&&v!==undefined&&String(v).trim()!=='') s.add(String(v)); });
+  return s.size;
+}
 
+// ── Main pipeline ──────────────────────────────────────────────────────────
+function processData(data, filename, sheetName) {
+  if(!data||data.length===0){hideLoading();alert('No data found.');return;}
   rawData = data;
-  headers = Object.keys(data[0]);
-
+  headers = Object.keys(data[0]).filter(h => h && String(h).trim() !== '');
   schema = {};
   headers.forEach(h => { schema[h] = detectColumnType(h, data); });
-
   filteredData = [...rawData];
-  renderDashboard(filename);
+  renderDashboard(filename, sheetName);
   hideLoading();
 }
 
-function renderDashboard(filename) {
+function renderDashboard(filename, sheetName) {
   document.getElementById('upload-screen').style.display = 'none';
-  const dash = document.getElementById('dashboard');
-  dash.style.display = 'flex';
-
-  document.getElementById('header-filename').textContent = filename || 'data';
+  document.getElementById('dashboard').style.display = 'flex';
+  document.getElementById('header-filename').textContent = filename||'data';
+  const sheetEl = document.getElementById('header-sheet');
+  if(sheetName) { sheetEl.textContent = sheetName; sheetEl.style.display=''; }
+  else { sheetEl.style.display='none'; }
+  const swBtn = document.getElementById('btn-switch-sheet');
+  if(cachedWorkbook&&cachedWorkbook.SheetNames.length>1) swBtn.style.display='';
+  else swBtn.style.display='none';
   updateRowCount();
   renderFilters();
   renderKPIs(filteredData);
   renderCharts(filteredData);
-  tableState = { page: 1, pageSize: 20, sortCol: null, sortDir: 'asc', search: '' };
+  tableState = {page:1,pageSize:20,sortCol:null,sortDir:'asc',search:''};
+  document.getElementById('table-search-input').value = '';
   renderTable(filteredData);
-
-  document.getElementById('table-search-input').addEventListener('input', e => {
-    tableState.search = e.target.value;
-    tableState.page = 1;
-    renderTable(filteredData);
-  });
+  document.getElementById('table-search-input').oninput = e => {
+    tableState.search = e.target.value; tableState.page=1; renderTable(filteredData);
+  };
 }
 
 function updateRowCount() {
-  const total = rawData.length;
-  const shown = filteredData.length;
+  const t=rawData.length, s=filteredData.length;
   document.getElementById('header-rowcount').textContent =
-    shown === total ? `${total.toLocaleString()} rows` : `${shown.toLocaleString()} / ${total.toLocaleString()} rows`;
+    s===t ? `${t.toLocaleString()} rows` : `${s.toLocaleString()} / ${t.toLocaleString()} rows`;
 }
 
 // ── Filters ────────────────────────────────────────────────────────────────
+// Order for a 'month' column
+function orderedMonthValues(col) {
+  const vals = [...new Set(rawData.map(r => String(r[col]??'').trim()).filter(v=>v))];
+  return vals.sort((a,b) => monthSortKey(a).localeCompare(monthSortKey(b)));
+}
+
 function renderFilters() {
   const bar = document.getElementById('filters-bar');
   bar.innerHTML = '';
 
-  const catCols = headers.filter(h => schema[h] === 'category').slice(0, 4);
-  const dateCols = headers.filter(h => schema[h] === 'date').slice(0, 1);
+  // Collect columns that make sense as filters
+  const monthCols = headers.filter(h => schema[h]==='month').slice(0,2);
+  const dateCols  = headers.filter(h => schema[h]==='date').slice(0,1);
+  const catCols   = headers.filter(h => schema[h]==='category').slice(0,5);
+  const filterCols = [...monthCols, ...catCols].slice(0,6);
 
-  const filterCount = catCols.length + (dateCols.length > 0 ? 2 : 0);
-  if (filterCount === 0) { bar.style.display = 'none'; return; }
-  bar.style.display = 'flex';
+  if(filterCols.length===0&&dateCols.length===0){bar.style.display='none';return;}
+  bar.style.display='flex';
 
-  catCols.forEach(col => {
-    const values = [...new Set(rawData.map(r => String(r[col] ?? '')).filter(v => v !== ''))].sort();
-    const lbl = document.createElement('label');
-    lbl.textContent = col;
-    const sel = document.createElement('select');
-    sel.dataset.col = col;
-    sel.dataset.type = 'cat';
-    sel.innerHTML = `<option value="">All</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-    sel.addEventListener('change', applyFilters);
-    lbl.appendChild(sel);
-    bar.appendChild(lbl);
+  filterCols.forEach(col => {
+    const isMonth = schema[col]==='month';
+    const uniq = uniqueCount(col, rawData);
+    const fg = document.createElement('div'); fg.className='filter-group';
+    const lbl = document.createElement('label'); lbl.className='filter-label'; lbl.textContent=col;
+    fg.appendChild(lbl);
+
+    if(uniq <= 50) {
+      // Dropdown
+      const sel = document.createElement('select');
+      sel.dataset.col=col; sel.dataset.ftype='cat';
+      const vals = isMonth ? orderedMonthValues(col)
+        : [...new Set(rawData.map(r=>String(r[col]??'')).filter(v=>v))].sort();
+      sel.innerHTML = `<option value="">All ${esc(col)}</option>` + vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      sel.addEventListener('change', applyFilters);
+      fg.appendChild(sel);
+    } else {
+      // Text search for high-cardinality columns
+      const inp = document.createElement('input');
+      inp.type='text'; inp.placeholder=`Search ${col}…`;
+      inp.dataset.col=col; inp.dataset.ftype='text';
+      inp.addEventListener('input', debounce(applyFilters, 250));
+      fg.appendChild(inp);
+    }
+    bar.appendChild(fg);
   });
 
-  if (dateCols.length > 0) {
-    const col = dateCols[0];
-    const dates = rawData.map(r => parseDate(r[col])).filter(Boolean).sort((a,b) => a-b);
-    if (dates.length) {
-      const fmt = d => d.toISOString().slice(0,10);
-      const lbl1 = document.createElement('label');
-      lbl1.textContent = `${col} from`;
-      const inp1 = document.createElement('input');
-      inp1.type = 'date'; inp1.id = 'date-from'; inp1.dataset.datecol = col;
-      inp1.value = fmt(dates[0]);
-      inp1.addEventListener('change', applyFilters);
-      lbl1.appendChild(inp1); bar.appendChild(lbl1);
-
-      const lbl2 = document.createElement('label');
-      lbl2.textContent = `${col} to`;
-      const inp2 = document.createElement('input');
-      inp2.type = 'date'; inp2.id = 'date-to'; inp2.dataset.datecol = col;
-      inp2.value = fmt(dates[dates.length - 1]);
-      inp2.addEventListener('change', applyFilters);
-      lbl2.appendChild(inp2); bar.appendChild(lbl2);
+  // Date range picker
+  if(dateCols.length) {
+    const col=dateCols[0];
+    const dates=rawData.map(r=>parseDate(r[col])).filter(Boolean).sort((a,b)=>a-b);
+    if(dates.length) {
+      const fmt=d=>d.toISOString().slice(0,10);
+      ['from','to'].forEach((side,i) => {
+        const fg=document.createElement('div'); fg.className='filter-group';
+        const lbl=document.createElement('label'); lbl.className='filter-label';
+        lbl.textContent = side==='from' ? `${col} from` : `${col} to`;
+        fg.appendChild(lbl);
+        const inp=document.createElement('input'); inp.type='date';
+        inp.id=`date-${side}`; inp.dataset.datecol=col;
+        inp.value = fmt(i===0 ? dates[0] : dates[dates.length-1]);
+        inp.addEventListener('change', applyFilters);
+        fg.appendChild(inp); bar.appendChild(fg);
+      });
     }
   }
 
-  const clr = document.createElement('button');
-  clr.className = 'btn btn-ghost'; clr.id = 'clear-filters'; clr.textContent = '✕ Clear';
+  // Clear button
+  const clr=document.createElement('button');
+  clr.className='btn btn-ghost'; clr.id='clear-filters'; clr.textContent='✕ Clear';
   clr.addEventListener('click', () => {
-    bar.querySelectorAll('select').forEach(s => s.value = '');
-    const df = document.getElementById('date-from');
-    const dt = document.getElementById('date-to');
-    if (df && dt) {
-      const dates = rawData.map(r => parseDate(r[df.dataset.datecol])).filter(Boolean).sort((a,b) => a-b);
-      if (dates.length) { df.value = dates[0].toISOString().slice(0,10); dt.value = dates[dates.length-1].toISOString().slice(0,10); }
+    bar.querySelectorAll('select').forEach(s=>s.value='');
+    bar.querySelectorAll('input[type="text"]').forEach(i=>i.value='');
+    const df=document.getElementById('date-from'), dt=document.getElementById('date-to');
+    if(df&&dt) {
+      const dates=rawData.map(r=>parseDate(r[df.dataset.datecol])).filter(Boolean).sort((a,b)=>a-b);
+      if(dates.length){df.value=dates[0].toISOString().slice(0,10);dt.value=dates[dates.length-1].toISOString().slice(0,10);}
     }
     applyFilters();
   });
@@ -502,565 +541,448 @@ function applyFilters() {
   const bar = document.getElementById('filters-bar');
   let data = [...rawData];
 
-  bar.querySelectorAll('select[data-type="cat"]').forEach(sel => {
-    if (sel.value) {
-      const col = sel.dataset.col;
-      data = data.filter(r => String(r[col] ?? '') === sel.value);
+  bar.querySelectorAll('[data-ftype="cat"]').forEach(sel => {
+    if(sel.value) { const col=sel.dataset.col; data=data.filter(r=>String(r[col]??'')===sel.value); }
+  });
+  bar.querySelectorAll('[data-ftype="text"]').forEach(inp => {
+    if(inp.value.trim()) {
+      const col=inp.dataset.col; const q=inp.value.trim().toLowerCase();
+      data=data.filter(r=>String(r[col]??'').toLowerCase().includes(q));
     }
   });
-
-  const df = document.getElementById('date-from');
-  const dt = document.getElementById('date-to');
-  if (df && dt && df.value && dt.value) {
-    const col = df.dataset.datecol;
-    const from = new Date(df.value), to = new Date(dt.value);
-    to.setHours(23,59,59,999);
-    data = data.filter(r => {
-      const d = parseDate(r[col]);
-      return d && d >= from && d <= to;
-    });
+  const df=document.getElementById('date-from'), dt=document.getElementById('date-to');
+  if(df&&dt&&df.value&&dt.value) {
+    const col=df.dataset.datecol; const from=new Date(df.value); const to=new Date(dt.value); to.setHours(23,59,59,999);
+    data=data.filter(r=>{const d=parseDate(r[col]);return d&&d>=from&&d<=to;});
   }
 
-  filteredData = data;
-  updateRowCount();
-  renderKPIs(filteredData);
-  updateCharts(filteredData);
-  tableState.page = 1;
-  renderTable(filteredData);
+  filteredData=data; updateRowCount();
+  renderKPIs(filteredData); updateCharts(filteredData);
+  tableState.page=1; renderTable(filteredData);
 }
+
+function debounce(fn, ms) { let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
 
 // ── KPI cards ──────────────────────────────────────────────────────────────
 function renderKPIs(data) {
-  const numCols = headers.filter(h => schema[h] === 'numeric').slice(0, 4);
-  const section = document.getElementById('kpi-section');
-  section.innerHTML = '';
-
+  const numCols = headers.filter(h => schema[h]==='numeric').slice(0,5);
+  const sec = document.getElementById('kpi-section');
+  sec.innerHTML='';
+  if(!numCols.length){sec.style.display='none';return;}
+  sec.style.display='grid';
   numCols.forEach(col => {
-    const vals = data.map(r => parseNumeric(r[col])).filter(v => v !== null);
-    const sum = vals.reduce((a,b) => a+b, 0);
-    const avg = vals.length ? sum / vals.length : 0;
-    const card = document.createElement('div');
-    card.className = 'kpi-card';
-    card.innerHTML = `
-      <div class="kpi-label">${esc(col)}</div>
-      <div class="kpi-sum">${formatNum(sum)}</div>
-      <div class="kpi-avg">avg ${formatNum(avg)} · ${vals.length.toLocaleString()} values</div>
-    `;
-    section.appendChild(card);
+    const vals=data.map(r=>parseNumeric(r[col])).filter(v=>v!==null);
+    const sum=vals.reduce((a,b)=>a+b,0);
+    const avg=vals.length?sum/vals.length:0;
+    const card=document.createElement('div'); card.className='kpi-card';
+    card.innerHTML=`<div class="kpi-label">${esc(col)}</div><div class="kpi-sum">${formatNum(sum)}</div><div class="kpi-avg">avg ${formatNum(avg)} · ${vals.length.toLocaleString()} records</div>`;
+    sec.appendChild(card);
   });
-
-  if (numCols.length === 0) section.style.display = 'none';
-  else section.style.display = 'grid';
 }
 
 // ── Charts ─────────────────────────────────────────────────────────────────
 function renderCharts(data) {
-  const section = document.getElementById('charts-section');
-  section.innerHTML = '';
-  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
-  charts = {};
+  const sec = document.getElementById('charts-section');
+  sec.innerHTML='';
+  Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});
+  charts={}; chartAgg={};
 
-  const numCols = headers.filter(h => schema[h] === 'numeric');
-  const catCols = headers.filter(h => schema[h] === 'category');
-  const dateCols = headers.filter(h => schema[h] === 'date');
+  const numCols = headers.filter(h=>schema[h]==='numeric');
+  const catCols = headers.filter(h=>schema[h]==='category');
+  const dateCols = headers.filter(h=>schema[h]==='date');
+  const monCols  = headers.filter(h=>schema[h]==='month');
 
-  const cards = [];
+  // 1. Trend over time: month column preferred, then date column
+  if(monCols.length&&numCols.length) sec.appendChild(buildMonthLineChart(data, monCols[0], numCols[0], numCols));
+  else if(dateCols.length&&numCols.length) sec.appendChild(buildDateLineChart(data, dateCols[0], numCols[0]));
 
-  // 1. Line chart (date × numeric)
-  if (dateCols.length && numCols.length) {
-    cards.push(buildLineChart(data, dateCols[0], numCols[0]));
+  // 2. Bar chart: category × numeric
+  if(catCols.length&&numCols.length) sec.appendChild(buildBarChart(data, catCols[0], numCols[0], numCols, catCols));
+
+  // 3. Donut: category distribution
+  if(catCols.length) {
+    // Prefer low-cardinality cat column for donut
+    const bestCat = catCols.reduce((best, col) => uniqueCount(col,rawData) < uniqueCount(best,rawData) ? col : best, catCols[0]);
+    sec.appendChild(buildDonutChart(data, bestCat, catCols));
   }
 
-  // 2. Bar chart (category × numeric)
-  if (catCols.length && numCols.length) {
-    cards.push(buildBarChart(data, catCols[0], numCols[0], numCols, catCols));
-  }
-
-  // 3. Donut chart (category distribution)
-  if (catCols.length) {
-    cards.push(buildDonutChart(data, catCols[0], catCols));
-  }
-
-  // 4. Scatter or histogram
-  if (numCols.length >= 2) {
-    cards.push(buildScatterChart(data, numCols[0], numCols[1], numCols));
-  } else if (numCols.length === 1) {
-    cards.push(buildHistogram(data, numCols[0]));
-  }
-
-  cards.forEach(card => section.appendChild(card));
+  // 4. Scatter (2+ numerics) or histogram (1 numeric)
+  if(numCols.length>=2) sec.appendChild(buildScatterChart(data, numCols[0], numCols[1], numCols));
+  else if(numCols.length===1) sec.appendChild(buildHistogram(data, numCols[0]));
 }
 
-function makeCard(title, controls, canvasId) {
-  const card = document.createElement('div');
-  card.className = 'chart-card';
-  card.innerHTML = `
-    <div class="chart-header">
-      <span class="chart-title">${title}</span>
-      <div class="chart-controls" id="ctrl-${canvasId}"></div>
-    </div>
-    <div class="chart-wrap"><canvas id="${canvasId}"></canvas></div>
-  `;
+function makeCard(title, id) {
+  const card=document.createElement('div'); card.className='chart-card';
+  card.innerHTML=`<div class="chart-header"><span class="chart-title">${title}</span><div class="chart-controls" id="ctrl-${id}"></div></div><div class="chart-wrap"><canvas id="${id}"></canvas></div>`;
   return card;
 }
 
-function buildLineChart(data, dateCol, numCol) {
-  const id = 'chart-line';
-  const card = makeCard(`${numCol} over time`, '', id);
-
-  // Bucket selector
-  const bucketSel = document.createElement('select');
-  bucketSel.innerHTML = '<option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option><option value="week">Week</option>';
-  bucketSel.addEventListener('change', () => { updateLineChart(id, data, dateCol, numCol, bucketSel.value); });
-
-  setTimeout(() => {
-    const ctrl = document.getElementById(`ctrl-${id}`);
-    if (ctrl) ctrl.appendChild(bucketSel);
-    const ctx = document.getElementById(id);
-    if (!ctx) return;
-    const bucketedData = bucketByTime(data, dateCol, numCol, 'month');
-    charts[id] = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: bucketedData.map(d => d.label),
-        datasets: [{
-          label: numCol, data: bucketedData.map(d => d.value),
-          borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,.1)',
-          tension: .3, fill: true, pointRadius: 3, pointHoverRadius: 5
-        }]
-      },
-      options: lineOpts()
+// Month line chart (for Mon-YY style columns)
+function buildMonthLineChart(data, monCol, numCol, numCols) {
+  const id='chart-line';
+  const card=makeCard(`${numCol} by ${monCol}`, id);
+  chartAgg[id]={monCol, numCol, agg:'sum'};
+  setTimeout(()=>{
+    const ctrl=document.getElementById(`ctrl-${id}`);
+    if(!ctrl) return;
+    if(numCols.length>1) {
+      const s=document.createElement('select');
+      s.innerHTML=numCols.map(c=>`<option>${esc(c)}</option>`).join('');
+      s.addEventListener('change',()=>{chartAgg[id].numCol=s.value;refreshMonthLine(id,filteredData);});
+      ctrl.appendChild(s);
+    }
+    ['sum','avg','count'].forEach(a=>{
+      const b=document.createElement('button'); b.textContent=a; b.dataset.agg=a;
+      if(a==='sum') b.classList.add('active');
+      b.addEventListener('click',()=>{ ctrl.querySelectorAll('button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); chartAgg[id].agg=a; refreshMonthLine(id,filteredData); });
+      ctrl.appendChild(b);
     });
-  }, 0);
+    const ctx=document.getElementById(id); if(!ctx) return;
+    const {labels,values}=aggByMonth(data, monCol, numCol, 'sum');
+    charts[id]=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:numCol,data:values,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.1)',tension:.3,fill:true,pointRadius:3,pointHoverRadius:5}]},options:lineOpts()});
+  },0);
   return card;
 }
 
-function updateLineChart(id, data, dateCol, numCol, bucket) {
-  if (!charts[id]) return;
-  const bucketedData = bucketByTime(data, dateCol, numCol, bucket);
-  charts[id].data.labels = bucketedData.map(d => d.label);
-  charts[id].data.datasets[0].data = bucketedData.map(d => d.value);
+function aggByMonth(data, monCol, numCol, agg) {
+  const map=new Map();
+  data.forEach(r=>{
+    const k=String(r[monCol]??'').trim(); if(!k) return;
+    const v=parseNumeric(r[numCol]);
+    if(!map.has(k)) map.set(k,{sum:0,count:0});
+    map.get(k).count++;
+    if(v!==null) map.get(k).sum+=v;
+  });
+  const sorted=[...map.entries()].sort((a,b)=>monthSortKey(a[0]).localeCompare(monthSortKey(b[0])));
+  return {
+    labels:sorted.map(e=>e[0]),
+    values:sorted.map(e=>agg==='count'?e[1].count:agg==='avg'?e[1].sum/e[1].count:e[1].sum)
+  };
+}
+
+function refreshMonthLine(id, data) {
+  if(!charts[id]) return;
+  const {monCol,numCol,agg}=chartAgg[id];
+  const {labels,values}=aggByMonth(data,monCol,numCol,agg);
+  charts[id].data.labels=labels; charts[id].data.datasets[0].data=values;
+  charts[id].data.datasets[0].label=agg==='count'?'Count':numCol;
   charts[id].update();
+}
+
+// Date-based line chart (for actual date columns)
+function buildDateLineChart(data, dateCol, numCol) {
+  const id='chart-line';
+  const card=makeCard(`${numCol} over time`, id);
+  chartAgg[id]={dateCol, numCol, bucket:'month'};
+  setTimeout(()=>{
+    const ctrl=document.getElementById(`ctrl-${id}`);
+    if(!ctrl) return;
+    const s=document.createElement('select');
+    s.innerHTML=['month','quarter','year','week'].map(v=>`<option>${v}</option>`).join('');
+    s.addEventListener('change',()=>{chartAgg[id].bucket=s.value;refreshDateLine(id,filteredData);});
+    ctrl.appendChild(s);
+    const ctx=document.getElementById(id); if(!ctx) return;
+    const bd=bucketByTime(data,dateCol,numCol,'month');
+    charts[id]=new Chart(ctx,{type:'line',data:{labels:bd.map(d=>d.label),datasets:[{label:numCol,data:bd.map(d=>d.value),borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.1)',tension:.3,fill:true,pointRadius:3,pointHoverRadius:5}]},options:lineOpts()});
+  },0);
+  return card;
+}
+
+function refreshDateLine(id, data) {
+  if(!charts[id]) return;
+  const {dateCol,numCol,bucket}=chartAgg[id];
+  const bd=bucketByTime(data,dateCol,numCol,bucket);
+  charts[id].data.labels=bd.map(d=>d.label); charts[id].data.datasets[0].data=bd.map(d=>d.value); charts[id].update();
 }
 
 function bucketByTime(data, dateCol, numCol, bucket) {
-  const map = new Map();
-  data.forEach(row => {
-    const d = parseDate(row[dateCol]);
-    const v = parseNumeric(row[numCol]);
-    if (!d || v === null) return;
-    const key = timeBucketKey(d, bucket);
-    if (!map.has(key)) map.set(key, { sum: 0, count: 0 });
-    map.get(key).sum += v;
-    map.get(key).count++;
+  const map=new Map();
+  data.forEach(row=>{
+    const d=parseDate(row[dateCol]); const v=parseNumeric(row[numCol]);
+    if(!d||v===null) return;
+    const key=timeBucketKey(d,bucket);
+    if(!map.has(key)) map.set(key,0); map.set(key,map.get(key)+v);
   });
-  return [...map.entries()].sort((a,b) => a[0].localeCompare(b[0]))
-    .map(([label, {sum}]) => ({ label, value: sum }));
+  return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([label,value])=>({label,value}));
 }
 
-function timeBucketKey(d, bucket) {
-  const y = d.getFullYear(), m = d.getMonth() + 1;
-  if (bucket === 'year') return `${y}`;
-  if (bucket === 'quarter') return `${y} Q${Math.ceil(m/3)}`;
-  if (bucket === 'week') {
-    const jan1 = new Date(y, 0, 1);
-    const wk = Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7);
-    return `${y}-W${String(wk).padStart(2,'0')}`;
-  }
+function timeBucketKey(d,bucket) {
+  const y=d.getFullYear(),m=d.getMonth()+1;
+  if(bucket==='year') return `${y}`;
+  if(bucket==='quarter') return `${y} Q${Math.ceil(m/3)}`;
+  if(bucket==='week'){const j=new Date(y,0,1);const wk=Math.ceil(((d-j)/86400000+j.getDay()+1)/7);return `${y}-W${String(wk).padStart(2,'0')}`;}
   return `${y}-${String(m).padStart(2,'0')}`;
 }
 
+// Bar chart
 function buildBarChart(data, catCol, numCol, numCols, catCols) {
-  const id = 'chart-bar';
-  const card = makeCard(`${numCol} by ${catCol}`, '', id);
-
-  chartAgg[id] = { catCol, numCol, agg: 'sum' };
-
-  setTimeout(() => {
-    const ctrl = document.getElementById(`ctrl-${id}`);
-    if (!ctrl) return;
-
-    if (numCols.length > 1) {
-      const numSel = document.createElement('select');
-      numSel.innerHTML = numCols.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      numSel.addEventListener('change', () => { chartAgg[id].numCol = numSel.value; refreshBarChart(id, data); });
-      ctrl.appendChild(numSel);
+  const id='chart-bar';
+  const card=makeCard(`${numCol} by ${catCol}`, id);
+  chartAgg[id]={catCol, numCol, agg:'sum'};
+  setTimeout(()=>{
+    const ctrl=document.getElementById(`ctrl-${id}`); if(!ctrl) return;
+    if(numCols.length>1) {
+      const s=document.createElement('select');
+      s.innerHTML=numCols.map(c=>`<option>${esc(c)}</option>`).join('');
+      s.addEventListener('change',()=>{chartAgg[id].numCol=s.value;refreshBar(id,filteredData);});
+      ctrl.appendChild(s);
     }
-    if (catCols.length > 1) {
-      const catSel = document.createElement('select');
-      catSel.innerHTML = catCols.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      catSel.addEventListener('change', () => { chartAgg[id].catCol = catSel.value; refreshBarChart(id, data); });
-      ctrl.appendChild(catSel);
+    if(catCols.length>1) {
+      const s=document.createElement('select');
+      s.innerHTML=catCols.map(c=>`<option>${esc(c)}</option>`).join('');
+      s.addEventListener('change',()=>{chartAgg[id].catCol=s.value;refreshBar(id,filteredData);});
+      ctrl.appendChild(s);
     }
-
-    ['sum','avg','count'].forEach(a => {
-      const btn = document.createElement('button');
-      btn.textContent = a; btn.dataset.agg = a;
-      if (a === 'sum') btn.classList.add('active');
-      btn.addEventListener('click', () => {
-        ctrl.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        chartAgg[id].agg = a;
-        refreshBarChart(id, data);
-      });
-      ctrl.appendChild(btn);
+    ['sum','avg','count'].forEach(a=>{
+      const b=document.createElement('button'); b.textContent=a; b.dataset.agg=a;
+      if(a==='sum') b.classList.add('active');
+      b.addEventListener('click',()=>{ctrl.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');chartAgg[id].agg=a;refreshBar(id,filteredData);});
+      ctrl.appendChild(b);
     });
-
-    const ctx = document.getElementById(id);
-    if (!ctx) return;
-    const { labels, values } = aggregateCatNum(data, catCol, numCol, 'sum');
-    charts[id] = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [{ label: numCol, data: values, backgroundColor: CHART_COLORS.map(c => c + 'cc'), borderRadius: 6 }]
-      },
-      options: barOpts()
-    });
-  }, 0);
+    const ctx=document.getElementById(id); if(!ctx) return;
+    const {labels,values}=aggCatNum(data,catCol,numCol,'sum');
+    charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:numCol,data:values,backgroundColor:CHART_COLORS.map(c=>c+'cc'),borderRadius:6}]},options:barOpts()});
+  },0);
   return card;
 }
 
-function refreshBarChart(id, data) {
-  if (!charts[id]) return;
-  const { catCol, numCol, agg } = chartAgg[id];
-  const { labels, values } = aggregateCatNum(data, catCol, numCol, agg);
-  charts[id].data.labels = labels;
-  charts[id].data.datasets[0].data = values;
-  charts[id].data.datasets[0].label = agg === 'count' ? 'Count' : numCol;
-  charts[id].update();
+function refreshBar(id, data) {
+  if(!charts[id]) return;
+  const {catCol,numCol,agg}=chartAgg[id];
+  const {labels,values}=aggCatNum(data,catCol,numCol,agg);
+  charts[id].data.labels=labels; charts[id].data.datasets[0].data=values;
+  charts[id].data.datasets[0].label=agg==='count'?'Count':numCol; charts[id].update();
 }
 
-function aggregateCatNum(data, catCol, numCol, agg) {
-  const map = new Map();
-  data.forEach(row => {
-    const cat = String(row[catCol] ?? 'N/A');
-    const v = parseNumeric(row[numCol]);
-    if (!map.has(cat)) map.set(cat, { sum: 0, count: 0 });
-    const e = map.get(cat);
-    e.count++;
-    if (v !== null) e.sum += v;
+function aggCatNum(data, catCol, numCol, agg) {
+  const map=new Map();
+  data.forEach(r=>{
+    const cat=String(r[catCol]??'N/A');
+    const v=parseNumeric(r[numCol]);
+    if(!map.has(cat)) map.set(cat,{sum:0,count:0});
+    map.get(cat).count++;
+    if(v!==null) map.get(cat).sum+=v;
   });
-  const sorted = [...map.entries()].sort((a,b) => {
-    const av = agg === 'count' ? a[1].count : (agg === 'avg' ? a[1].sum/a[1].count : a[1].sum);
-    const bv = agg === 'count' ? b[1].count : (agg === 'avg' ? b[1].sum/b[1].count : b[1].sum);
-    return bv - av;
-  }).slice(0, 20);
-  return {
-    labels: sorted.map(e => e[0]),
-    values: sorted.map(e => agg === 'count' ? e[1].count : agg === 'avg' ? e[1].sum / e[1].count : e[1].sum)
-  };
+  const sorted=[...map.entries()].sort((a,b)=>{
+    const av=agg==='count'?a[1].count:agg==='avg'?a[1].sum/a[1].count:a[1].sum;
+    const bv=agg==='count'?b[1].count:agg==='avg'?b[1].sum/b[1].count:b[1].sum;
+    return bv-av;
+  }).slice(0,18);
+  return {labels:sorted.map(e=>e[0]),values:sorted.map(e=>agg==='count'?e[1].count:agg==='avg'?e[1].sum/e[1].count:e[1].sum)};
 }
 
+// Donut
 function buildDonutChart(data, catCol, catCols) {
-  const id = 'chart-donut';
-  const card = makeCard(`Distribution: ${catCol}`, '', id);
-
-  chartAgg[id] = { catCol };
-
-  setTimeout(() => {
-    const ctrl = document.getElementById(`ctrl-${id}`);
-    if (ctrl && catCols.length > 1) {
-      const sel = document.createElement('select');
-      sel.innerHTML = catCols.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      sel.addEventListener('change', () => { chartAgg[id].catCol = sel.value; refreshDonutChart(id, data); });
-      ctrl.appendChild(sel);
+  const id='chart-donut';
+  const card=makeCard(`Distribution: ${catCol}`, id);
+  chartAgg[id]={catCol};
+  setTimeout(()=>{
+    const ctrl=document.getElementById(`ctrl-${id}`); if(!ctrl) return;
+    if(catCols.length>1) {
+      const s=document.createElement('select');
+      s.innerHTML=catCols.map(c=>`<option ${c===catCol?'selected':''}>${esc(c)}</option>`).join('');
+      s.addEventListener('change',()=>{chartAgg[id].catCol=s.value;refreshDonut(id,filteredData);});
+      ctrl.appendChild(s);
     }
-
-    const ctx = document.getElementById(id);
-    if (!ctx) return;
-    const { labels, values } = countByCategory(data, catCol);
-    charts[id] = new Chart(ctx, {
-      type: 'doughnut',
-      data: { labels, datasets: [{ data: values, backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: '#fff' }] },
-      options: {
-        responsive: true, maintainAspectRatio: false, cutout: '60%',
-        plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()} (${Math.round(ctx.parsed/ctx.dataset.data.reduce((a,b)=>a+b,0)*100)}%)` } } }
-      }
-    });
-  }, 0);
+    const ctx=document.getElementById(id); if(!ctx) return;
+    const {labels,values}=countByCat(data,catCol);
+    charts[id]=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:CHART_COLORS,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed.toLocaleString()} (${Math.round(c.parsed/c.dataset.data.reduce((a,b)=>a+b,0)*100)}%)`}}}}});
+  },0);
   return card;
 }
 
-function refreshDonutChart(id, data) {
-  if (!charts[id]) return;
-  const { labels, values } = countByCategory(data, chartAgg[id].catCol);
-  charts[id].data.labels = labels;
-  charts[id].data.datasets[0].data = values;
-  charts[id].update();
+function refreshDonut(id, data) {
+  if(!charts[id]) return;
+  const {labels,values}=countByCat(data,chartAgg[id].catCol);
+  charts[id].data.labels=labels; charts[id].data.datasets[0].data=values; charts[id].update();
 }
 
-function countByCategory(data, col) {
-  const map = new Map();
-  data.forEach(r => {
-    const v = String(r[col] ?? 'N/A');
-    map.set(v, (map.get(v) || 0) + 1);
-  });
-  const sorted = [...map.entries()].sort((a,b) => b[1]-a[1]).slice(0, 12);
-  return { labels: sorted.map(e => e[0]), values: sorted.map(e => e[1]) };
+function countByCat(data,col) {
+  const map=new Map();
+  data.forEach(r=>{const v=String(r[col]??'N/A');map.set(v,(map.get(v)||0)+1);});
+  const sorted=[...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12);
+  return {labels:sorted.map(e=>e[0]),values:sorted.map(e=>e[1])};
 }
 
+// Scatter
 function buildScatterChart(data, xCol, yCol, numCols) {
-  const id = 'chart-scatter';
-  const card = makeCard(`${xCol} vs ${yCol}`, '', id);
-
-  chartAgg[id] = { xCol, yCol };
-
-  setTimeout(() => {
-    const ctrl = document.getElementById(`ctrl-${id}`);
-    if (ctrl && numCols.length > 2) {
-      ['x','y'].forEach(axis => {
-        const sel = document.createElement('select');
-        sel.innerHTML = numCols.map(c => `<option value="${esc(c)}" ${c === (axis==='x'?xCol:yCol) ? 'selected':''}>${esc(c)}</option>`).join('');
-        sel.addEventListener('change', () => { chartAgg[id][axis+'Col'] = sel.value; refreshScatterChart(id, data); });
-        ctrl.appendChild(sel);
-        if (axis === 'x') { const span = document.createElement('span'); span.textContent = 'vs'; span.style.cssText='font-size:.75rem;color:var(--muted)'; ctrl.appendChild(span); }
+  const id='chart-scatter';
+  const card=makeCard(`${xCol} vs ${yCol}`, id);
+  chartAgg[id]={xCol, yCol};
+  setTimeout(()=>{
+    const ctrl=document.getElementById(`ctrl-${id}`); if(!ctrl) return;
+    if(numCols.length>2) {
+      ['x','y'].forEach(axis=>{
+        const s=document.createElement('select');
+        s.innerHTML=numCols.map(c=>`<option ${c===(axis==='x'?xCol:yCol)?'selected':''}>${esc(c)}</option>`).join('');
+        s.addEventListener('change',()=>{chartAgg[id][axis+'Col']=s.value;refreshScatter(id,filteredData);});
+        ctrl.appendChild(s);
+        if(axis==='x'){const sp=document.createElement('span');sp.textContent='vs';sp.style.cssText='font-size:.75rem;color:var(--muted)';ctrl.appendChild(sp);}
       });
     }
-
-    const ctx = document.getElementById(id);
-    if (!ctx) return;
-    const pts = scatterPoints(data, xCol, yCol);
-    charts[id] = new Chart(ctx, {
-      type: 'scatter',
-      data: { datasets: [{ label: `${xCol} vs ${yCol}`, data: pts, backgroundColor: '#6366f188', pointRadius: 4, pointHoverRadius: 6 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `(${formatNum(c.parsed.x)}, ${formatNum(c.parsed.y)})` } } },
-        scales: {
-          x: { title: { display: true, text: xCol, font: { size: 11 } }, grid: { color: '#f1f5f9' } },
-          y: { title: { display: true, text: yCol, font: { size: 11 } }, grid: { color: '#f1f5f9' } }
-        }
-      }
-    });
-  }, 0);
+    const ctx=document.getElementById(id); if(!ctx) return;
+    charts[id]=new Chart(ctx,{type:'scatter',data:{datasets:[{label:`${xCol} vs ${yCol}`,data:scatterPts(data,xCol,yCol),backgroundColor:'#6366f188',pointRadius:4,pointHoverRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`(${formatNum(c.parsed.x)}, ${formatNum(c.parsed.y)})`}}},scales:{x:{title:{display:true,text:xCol,font:{size:11}},grid:{color:'#f1f5f9'}},y:{title:{display:true,text:yCol,font:{size:11}},grid:{color:'#f1f5f9'}}}}});
+  },0);
   return card;
 }
 
-function scatterPoints(data, xCol, yCol) {
-  return data.map(r => ({ x: parseNumeric(r[xCol]), y: parseNumeric(r[yCol]) }))
-    .filter(p => p.x !== null && p.y !== null).slice(0, 1000);
+function scatterPts(data,xCol,yCol) { return data.map(r=>({x:parseNumeric(r[xCol]),y:parseNumeric(r[yCol])})).filter(p=>p.x!==null&&p.y!==null).slice(0,800); }
+function refreshScatter(id,data) {
+  if(!charts[id]) return;
+  const {xCol,yCol}=chartAgg[id];
+  charts[id].data.datasets[0].data=scatterPts(data,xCol,yCol);
+  charts[id].data.datasets[0].label=`${xCol} vs ${yCol}`; charts[id].update();
 }
 
-function refreshScatterChart(id, data) {
-  if (!charts[id]) return;
-  const { xCol, yCol } = chartAgg[id];
-  charts[id].data.datasets[0].data = scatterPoints(data, xCol, yCol);
-  charts[id].data.datasets[0].label = `${xCol} vs ${yCol}`;
-  charts[id].update();
-}
-
+// Histogram
 function buildHistogram(data, col) {
-  const id = 'chart-hist';
-  const card = makeCard(`Distribution: ${col}`, '', id);
-
-  setTimeout(() => {
-    const ctx = document.getElementById(id);
-    if (!ctx) return;
-    const { labels, values } = histogramBuckets(data, col, 15);
-    charts[id] = new Chart(ctx, {
-      type: 'bar',
-      data: { labels, datasets: [{ label: col, data: values, backgroundColor: '#6366f1aa', borderRadius: 4 }] },
-      options: { ...barOpts(), plugins: { ...barOpts().plugins, legend: { display: false } } }
-    });
-  }, 0);
+  const id='chart-hist';
+  const card=makeCard(`Distribution: ${col}`, id);
+  setTimeout(()=>{
+    const ctx=document.getElementById(id); if(!ctx) return;
+    const {labels,values}=histBuckets(data,col,15);
+    charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:col,data:values,backgroundColor:'#6366f1aa',borderRadius:4}]},options:{...barOpts(),plugins:{legend:{display:false}}}});
+  },0);
   return card;
 }
 
-function histogramBuckets(data, col, buckets) {
-  const vals = data.map(r => parseNumeric(r[col])).filter(v => v !== null);
-  if (!vals.length) return { labels: [], values: [] };
-  const min = Math.min(...vals), max = Math.max(...vals);
-  const step = (max - min) / buckets || 1;
-  const counts = new Array(buckets).fill(0);
-  vals.forEach(v => { let i = Math.floor((v - min) / step); if (i >= buckets) i = buckets - 1; counts[i]++; });
-  const labels = counts.map((_, i) => formatNum(min + i * step));
-  return { labels, values: counts };
+function histBuckets(data,col,n) {
+  const vals=data.map(r=>parseNumeric(r[col])).filter(v=>v!==null);
+  if(!vals.length) return {labels:[],values:[]};
+  const min=Math.min(...vals),max=Math.max(...vals),step=(max-min)/n||1;
+  const counts=new Array(n).fill(0);
+  vals.forEach(v=>{let i=Math.floor((v-min)/step);if(i>=n)i=n-1;counts[i]++;});
+  return {labels:counts.map((_,i)=>formatNum(min+i*step)),values:counts};
 }
 
 function updateCharts(data) {
-  const numCols = headers.filter(h => schema[h] === 'numeric');
-  const catCols = headers.filter(h => schema[h] === 'category');
-  const dateCols = headers.filter(h => schema[h] === 'date');
-
-  if (charts['chart-line'] && dateCols.length && numCols.length) {
-    const bktSel = document.querySelector('#ctrl-chart-line select');
-    updateLineChart('chart-line', data, dateCols[0], numCols[0], bktSel ? bktSel.value : 'month');
+  const numCols=headers.filter(h=>schema[h]==='numeric');
+  const monCols=headers.filter(h=>schema[h]==='month');
+  const dateCols=headers.filter(h=>schema[h]==='date');
+  if(charts['chart-line']) {
+    if(monCols.length) refreshMonthLine('chart-line',data);
+    else if(dateCols.length) refreshDateLine('chart-line',data);
   }
-  if (charts['chart-bar']) refreshBarChart('chart-bar', data);
-  if (charts['chart-donut']) refreshDonutChart('chart-donut', data);
-  if (charts['chart-scatter']) refreshScatterChart('chart-scatter', data);
-  if (charts['chart-hist'] && numCols.length) {
-    const { labels, values } = histogramBuckets(data, numCols[0], 15);
-    charts['chart-hist'].data.labels = labels;
-    charts['chart-hist'].data.datasets[0].data = values;
-    charts['chart-hist'].update();
+  if(charts['chart-bar']) refreshBar('chart-bar',data);
+  if(charts['chart-donut']) refreshDonut('chart-donut',data);
+  if(charts['chart-scatter']) refreshScatter('chart-scatter',data);
+  if(charts['chart-hist']&&numCols.length) {
+    const {labels,values}=histBuckets(data,numCols[0],15);
+    charts['chart-hist'].data.labels=labels; charts['chart-hist'].data.datasets[0].data=values; charts['chart-hist'].update();
   }
 }
 
-function lineOpts() {
-  return {
-    responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { ticks: { font: { size: 11 }, maxTicksLimit: 12 }, grid: { color: '#f1f5f9' } },
-      y: { ticks: { font: { size: 11 }, callback: v => formatNum(v) }, grid: { color: '#f1f5f9' } }
-    }
-  };
-}
-
-function barOpts() {
-  return {
-    responsive: true, maintainAspectRatio: false, indexAxis: 'x',
-    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${formatNum(c.parsed.y)}` } } },
-    scales: {
-      x: { ticks: { font: { size: 10 }, maxTicksLimit: 15 }, grid: { display: false } },
-      y: { ticks: { font: { size: 11 }, callback: v => formatNum(v) }, grid: { color: '#f1f5f9' } }
-    }
-  };
-}
+function lineOpts(){return{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:11},maxTicksLimit:14},grid:{color:'#f1f5f9'}},y:{ticks:{font:{size:11},callback:v=>formatNum(v)},grid:{color:'#f1f5f9'}}}};}
+function barOpts(){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${formatNum(c.parsed.y)}`}}},scales:{x:{ticks:{font:{size:10},maxTicksLimit:20},grid:{display:false}},y:{ticks:{font:{size:11},callback:v=>formatNum(v)},grid:{color:'#f1f5f9'}}}};}
 
 // ── Data Table ─────────────────────────────────────────────────────────────
 function renderTable(data) {
-  const search = tableState.search.toLowerCase();
-  let rows = search
-    ? data.filter(r => headers.some(h => String(r[h] ?? '').toLowerCase().includes(search)))
-    : data;
+  const search=tableState.search.toLowerCase();
+  let rows=search ? data.filter(r=>headers.some(h=>String(r[h]??'').toLowerCase().includes(search))) : data;
 
-  if (tableState.sortCol) {
-    const col = tableState.sortCol, dir = tableState.sortDir === 'asc' ? 1 : -1;
-    const type = schema[col];
-    rows = [...rows].sort((a, b) => {
-      let av = a[col], bv = b[col];
-      if (type === 'numeric') { av = parseNumeric(av) ?? -Infinity; bv = parseNumeric(bv) ?? -Infinity; }
-      else if (type === 'date') { av = parseDate(av) ?? 0; bv = parseDate(bv) ?? 0; }
-      else { av = String(av ?? '').toLowerCase(); bv = String(bv ?? '').toLowerCase(); }
-      return av < bv ? -dir : av > bv ? dir : 0;
+  if(tableState.sortCol) {
+    const col=tableState.sortCol, dir=tableState.sortDir==='asc'?1:-1, type=schema[col];
+    rows=[...rows].sort((a,b)=>{
+      let av=a[col],bv=b[col];
+      if(type==='numeric'){av=parseNumeric(av)??-Infinity;bv=parseNumeric(bv)??-Infinity;}
+      else if(type==='date'){av=parseDate(av)??0;bv=parseDate(bv)??0;}
+      else if(type==='month'){av=monthSortKey(av);bv=monthSortKey(bv);}
+      else{av=String(av??'').toLowerCase();bv=String(bv??'').toLowerCase();}
+      return av<bv?-dir:av>bv?dir:0;
     });
   }
 
-  const total = rows.length;
-  const pages = Math.max(1, Math.ceil(total / tableState.pageSize));
-  tableState.page = Math.min(tableState.page, pages);
-  const start = (tableState.page - 1) * tableState.pageSize;
-  const pageRows = rows.slice(start, start + tableState.pageSize);
+  const total=rows.length, pages=Math.max(1,Math.ceil(total/tableState.pageSize));
+  tableState.page=Math.min(tableState.page,pages);
+  const start=(tableState.page-1)*tableState.pageSize;
+  const pageRows=rows.slice(start,start+tableState.pageSize);
 
-  // Head
-  const thead = document.getElementById('table-head');
-  thead.innerHTML = '<tr>' + headers.map(h => {
-    let cls = tableState.sortCol === h ? (tableState.sortDir === 'asc' ? 'sort-asc' : 'sort-desc') : '';
+  const thead=document.getElementById('table-head');
+  thead.innerHTML='<tr>'+headers.map(h=>{
+    let cls=tableState.sortCol===h?(tableState.sortDir==='asc'?'sort-asc':'sort-desc'):'';
     return `<th class="${cls}" data-col="${esc(h)}">${esc(h)}<span class="sort-icon"></span></th>`;
-  }).join('') + '</tr>';
-  thead.querySelectorAll('th').forEach(th => {
-    th.addEventListener('click', () => {
-      const col = th.dataset.col;
-      if (tableState.sortCol === col) tableState.sortDir = tableState.sortDir === 'asc' ? 'desc' : 'asc';
-      else { tableState.sortCol = col; tableState.sortDir = 'asc'; }
+  }).join('')+'</tr>';
+  thead.querySelectorAll('th').forEach(th=>{
+    th.addEventListener('click',()=>{
+      const col=th.dataset.col;
+      if(tableState.sortCol===col) tableState.sortDir=tableState.sortDir==='asc'?'desc':'asc';
+      else{tableState.sortCol=col;tableState.sortDir='asc';}
       renderTable(data);
     });
   });
 
-  // Body
-  const tbody = document.getElementById('table-body');
-  if (pageRows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="${headers.length}" class="empty-state">No data matches the current filters.</td></tr>`;
+  const tbody=document.getElementById('table-body');
+  if(!pageRows.length) {
+    tbody.innerHTML=`<tr><td colspan="${headers.length}" class="empty-state">No data matches the current filters.</td></tr>`;
   } else {
-    tbody.innerHTML = pageRows.map(row =>
-      '<tr>' + headers.map(h => {
-        const v = row[h];
-        const isNum = schema[h] === 'numeric';
-        const display = isNum && v !== '' && v !== null && v !== undefined ? formatNum(parseNumeric(v)) : esc(String(v ?? ''));
-        return `<td class="${isNum ? 'num' : ''}">${display}</td>`;
-      }).join('') + '</tr>'
-    ).join('');
+    tbody.innerHTML=pageRows.map(row=>'<tr>'+headers.map(h=>{
+      const v=row[h], isNum=schema[h]==='numeric';
+      const display=isNum&&v!==''&&v!==null&&v!==undefined?formatNum(parseNumeric(v)):esc(String(v??''));
+      return `<td class="${isNum?'num':''}">${display}</td>`;
+    }).join('')+'</tr>').join('');
   }
 
-  // Footer
-  document.getElementById('page-info').textContent =
-    `${Math.min(start+1, total).toLocaleString()}–${Math.min(start+tableState.pageSize, total).toLocaleString()} of ${total.toLocaleString()} rows`;
+  document.getElementById('page-info').textContent=`${Math.min(start+1,total).toLocaleString()}–${Math.min(start+tableState.pageSize,total).toLocaleString()} of ${total.toLocaleString()} rows`;
   renderPagination(pages);
 }
 
 function renderPagination(pages) {
-  const pg = document.getElementById('pagination');
-  pg.innerHTML = '';
-  const cur = tableState.page;
-
-  const mkBtn = (label, page, disabled = false) => {
-    const b = document.createElement('button');
-    b.className = 'page-btn' + (page === cur ? ' active' : '');
-    b.textContent = label; b.disabled = disabled;
-    if (!disabled) b.addEventListener('click', () => { tableState.page = page; renderTable(filteredData); });
+  const pg=document.getElementById('pagination'); pg.innerHTML='';
+  const cur=tableState.page;
+  const mkBtn=(label,page,disabled=false)=>{
+    const b=document.createElement('button');
+    b.className='page-btn'+(page===cur?' active':''); b.textContent=label; b.disabled=disabled;
+    if(!disabled) b.addEventListener('click',()=>{tableState.page=page;renderTable(filteredData);});
     return b;
   };
-
-  pg.appendChild(mkBtn('«', 1, cur === 1));
-  pg.appendChild(mkBtn('‹', cur - 1, cur === 1));
-
-  let lo = Math.max(1, cur - 2), hi = Math.min(pages, cur + 2);
-  if (cur <= 3) hi = Math.min(pages, 5);
-  if (cur >= pages - 2) lo = Math.max(1, pages - 4);
-
-  if (lo > 1) { pg.appendChild(mkBtn(1, 1)); if (lo > 2) { const sp = document.createElement('span'); sp.className='page-btn'; sp.textContent='…'; sp.style.border='none'; pg.appendChild(sp); } }
-  for (let p = lo; p <= hi; p++) pg.appendChild(mkBtn(p, p));
-  if (hi < pages) { if (hi < pages - 1) { const sp = document.createElement('span'); sp.className='page-btn'; sp.textContent='…'; sp.style.border='none'; pg.appendChild(sp); } pg.appendChild(mkBtn(pages, pages)); }
-
-  pg.appendChild(mkBtn('›', cur + 1, cur === pages));
-  pg.appendChild(mkBtn('»', pages, cur === pages));
+  pg.appendChild(mkBtn('«',1,cur===1)); pg.appendChild(mkBtn('‹',cur-1,cur===1));
+  let lo=Math.max(1,cur-2),hi=Math.min(pages,cur+2);
+  if(cur<=3) hi=Math.min(pages,5); if(cur>=pages-2) lo=Math.max(1,pages-4);
+  if(lo>1){pg.appendChild(mkBtn(1,1));if(lo>2){const sp=document.createElement('span');sp.className='page-btn';sp.textContent='…';sp.style.border='none';pg.appendChild(sp);}}
+  for(let p=lo;p<=hi;p++) pg.appendChild(mkBtn(p,p));
+  if(hi<pages){if(hi<pages-1){const sp=document.createElement('span');sp.className='page-btn';sp.textContent='…';sp.style.border='none';pg.appendChild(sp);}pg.appendChild(mkBtn(pages,pages));}
+  pg.appendChild(mkBtn('›',cur+1,cur===pages)); pg.appendChild(mkBtn('»',pages,cur===pages));
 }
 
 // ── Sample data ────────────────────────────────────────────────────────────
 function loadSampleData() {
   showLoading();
-  setTimeout(() => {
-    const categories = ['Electronics','Clothing','Food & Beverage','Home & Garden','Sports','Automotive','Books','Toys'];
-    const regions = ['North','South','East','West','Central'];
-    const channels = ['Online','Retail','Wholesale','Direct'];
-    const data = [];
-    const base = new Date('2023-01-01');
-
-    for (let i = 0; i < 600; i++) {
-      const d = new Date(base); d.setDate(d.getDate() + Math.floor(i * 0.8 + Math.random() * 15));
-      const cat = categories[Math.floor(Math.random() * categories.length)];
-      const revenue = Math.round((Math.random() * 8000 + 200) * 100) / 100;
-      const units = Math.floor(Math.random() * 150 + 1);
-      data.push({
-        Date: d.toISOString().slice(0,10),
-        Category: cat,
-        Region: regions[Math.floor(Math.random() * regions.length)],
-        Channel: channels[Math.floor(Math.random() * channels.length)],
-        Revenue: revenue,
-        Units: units,
-        'Unit Price': Math.round(revenue / units * 100) / 100,
-        Margin: Math.round(Math.random() * 40 + 10) + '%',
-        'Customer Rating': Math.round((Math.random() * 2 + 3) * 10) / 10
-      });
+  setTimeout(()=>{
+    const categories=['Electronics','Clothing','Food & Beverage','Home & Garden','Sports','Automotive'];
+    const regions=['North','South','East','West','Central'];
+    const channels=['Online','Retail','Wholesale','Direct'];
+    const data=[];
+    const base=new Date('2024-01-01');
+    for(let i=0;i<600;i++){
+      const d=new Date(base); d.setDate(d.getDate()+Math.floor(i*.8+Math.random()*15));
+      const rev=Math.round((Math.random()*8000+200)*100)/100;
+      const units=Math.floor(Math.random()*150+1);
+      data.push({Date:d.toISOString().slice(0,10),Category:categories[Math.floor(Math.random()*categories.length)],Region:regions[Math.floor(Math.random()*regions.length)],Channel:channels[Math.floor(Math.random()*channels.length)],Revenue:rev,Units:units,'Unit Price':Math.round(rev/units*100)/100,'Customer Rating':Math.round((Math.random()*2+3)*10)/10});
     }
-    processData(data, 'sample-data.csv');
-  }, 50);
+    processData(data,'sample-data.csv','');
+  },50);
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function formatNum(n) {
-  if (n === null || n === undefined || isNaN(n)) return '—';
-  const abs = Math.abs(n);
-  if (abs >= 1e9) return (n / 1e9).toFixed(1) + 'B';
-  if (abs >= 1e6) return (n / 1e6).toFixed(1) + 'M';
-  if (abs >= 1e3) return (n / 1e3).toFixed(1) + 'K';
-  if (Number.isInteger(n)) return n.toLocaleString();
-  return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  if(n===null||n===undefined||isNaN(n)) return '—';
+  const abs=Math.abs(n);
+  if(abs>=1e9) return (n/1e9).toFixed(2)+'B';
+  if(abs>=1e6) return (n/1e6).toFixed(2)+'M';
+  if(abs>=1e3) return (n/1e3).toFixed(1)+'K';
+  if(Number.isInteger(n)) return n.toLocaleString();
+  return n.toLocaleString(undefined,{maximumFractionDigits:2});
 }
 
-function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function resetDashboard() {
-  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
-  charts = {}; chartAgg = {}; rawData = []; filteredData = []; schema = {}; headers = [];
-  document.getElementById('dashboard').style.display = 'none';
-  document.getElementById('upload-screen').style.display = 'flex';
-  document.getElementById('file-input').value = '';
+  Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});
+  charts={}; chartAgg={}; rawData=[]; filteredData=[]; schema={}; headers=[];
+  cachedWorkbook=null; currentFilename=''; currentSheetName='';
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('upload-screen').style.display='flex';
+  document.getElementById('file-input').value='';
 }
 </script>
 </body>
